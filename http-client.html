@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>HTTP Client</title>
+</head>
+<body>
+
+  <div>
+    <select id="method">
+      <option>GET</option>
+      <option>POST</option>
+      <option>PUT</option>
+      <option>PATCH</option>
+      <option>DELETE</option>
+      <option>HEAD</option>
+      <option>OPTIONS</option>
+    </select>
+    <input type="text" id="url" size="60" placeholder="https://jsonplaceholder.typicode.com/posts/1" />
+    <button onclick="sendRequest()">Envoyer</button>
+  </div>
+
+  <br>
+
+  <div id="headerRows">
+    <div>
+      <input type="text" placeholder="Header key" />
+      <input type="text" placeholder="Header value" />
+      <button onclick="addHeader()">+</button>
+    </div>
+  </div>
+
+  <br>
+
+  <textarea id="body" rows="8" cols="80" placeholder="Request body (JSON, etc.)"></textarea>
+
+  <hr>
+
+  <div>
+    <strong>Status:</strong> <span id="status">—</span> &nbsp;
+    <strong>Time:</strong> <span id="timing">—</span>
+  </div>
+
+  <br>
+
+  <strong>Response Headers:</strong>
+  <pre id="respHeaders">—</pre>
+
+  <strong>Response Body:</strong>
+  <pre id="respBody">—</pre>
+
+  <script>
+    function addHeader() {
+      const container = document.getElementById('headerRows');
+      const div = document.createElement('div');
+      div.innerHTML = `
+        <input type="text" placeholder="Header key" />
+        <input type="text" placeholder="Header value" />
+        <button onclick="this.parentElement.remove()">-</button>
+      `;
+      container.appendChild(div);
+    }
+
+    function getHeaders() {
+      const headers = {};
+      document.querySelectorAll('#headerRows div').forEach(row => {
+        const inputs = row.querySelectorAll('input');
+        const key = inputs[0].value.trim();
+        const val = inputs[1].value.trim();
+        if (key) headers[key] = val;
+      });
+      return headers;
+    }
+
+    async function sendRequest() {
+      const url = document.getElementById('url').value.trim();
+      if (!url) return alert('Entrez une URL.');
+
+      const method = document.getElementById('method').value;
+      const body = document.getElementById('body').value.trim();
+      const headers = getHeaders();
+
+      document.getElementById('status').textContent = 'Chargement...';
+      document.getElementById('respHeaders').textContent = '';
+      document.getElementById('respBody').textContent = '';
+      document.getElementById('timing').textContent = '';
+
+      const t0 = performance.now();
+
+      try {
+        const opts = { method, headers };
+        if (body && !['GET', 'HEAD'].includes(method)) opts.body = body;
+
+        const res = await fetch(url, opts);
+        const elapsed = Math.round(performance.now() - t0);
+
+        const respHeaders = [];
+        res.headers.forEach((v, k) => respHeaders.push(`${k}: ${v}`));
+
+        const text = await res.text();
+        let formatted = text;
+        try { formatted = JSON.stringify(JSON.parse(text), null, 2); } catch {}
+
+        document.getElementById('status').textContent = `${res.status} ${res.statusText}`;
+        document.getElementById('timing').textContent = `${elapsed} ms`;
+        document.getElementById('respHeaders').textContent = respHeaders.join('\n');
+        document.getElementById('respBody').textContent = formatted;
+
+      } catch (err) {
+        document.getElementById('status').textContent = 'Erreur';
+        document.getElementById('respBody').textContent = err.message;
+      }
+    }
+
+    document.getElementById('url').addEventListener('keydown', e => {
+      if (e.key === 'Enter') sendRequest();
+    });
+  </script>
+
+</body>
+</html>
